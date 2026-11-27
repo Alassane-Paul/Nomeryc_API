@@ -11,21 +11,12 @@ import { UPLOAD_DIR } from './config/upload';
 import { stripeWebhook, fedapayWebhook } from './modules/webhooks/webhooks.controller';
 
 const app: Application = express();
+app.set('trust proxy', 'loopback');
 
 // ========== SÉCURITÉ ==========
 // crossOriginResourcePolicy assoupli : le front (autre origine) doit pouvoir
 // afficher les fichiers servis depuis /uploads.
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-
-// Rate limiting global
-const globalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 300,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { responseCode: '98', responseMessage: 'Trop de requêtes, réessayez plus tard.' },
-});
-app.use(globalLimiter);
 
 // ========== CORS ==========
 app.use(
@@ -36,6 +27,16 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization', 'x-refresh-token'],
   })
 );
+
+// Rate limiting global
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { responseCode: '98', responseMessage: 'Trop de requêtes, réessayez plus tard.' },
+});
+app.use(globalLimiter);
 
 // ========== WEBHOOKS (corps brut requis AVANT le parseur JSON global pour la vérification de signature) ==========
 app.post('/api/v1/webhooks/stripe', express.raw({ type: 'application/json' }), stripeWebhook);

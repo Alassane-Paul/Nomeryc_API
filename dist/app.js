@@ -15,10 +15,18 @@ const errorHandler_1 = require("./middlewares/errorHandler");
 const upload_1 = require("./config/upload");
 const webhooks_controller_1 = require("./modules/webhooks/webhooks.controller");
 const app = (0, express_1.default)();
+app.set('trust proxy', 'loopback');
 // ========== SÉCURITÉ ==========
 // crossOriginResourcePolicy assoupli : le front (autre origine) doit pouvoir
 // afficher les fichiers servis depuis /uploads.
 app.use((0, helmet_1.default)({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+// ========== CORS ==========
+app.use((0, cors_1.default)({
+    origin: env_1.env.CORS_ORIGIN,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-refresh-token'],
+}));
 // Rate limiting global
 const globalLimiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000, // 15 minutes
@@ -28,13 +36,6 @@ const globalLimiter = (0, express_rate_limit_1.default)({
     message: { responseCode: '98', responseMessage: 'Trop de requêtes, réessayez plus tard.' },
 });
 app.use(globalLimiter);
-// ========== CORS ==========
-app.use((0, cors_1.default)({
-    origin: env_1.env.CORS_ORIGIN,
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-refresh-token'],
-}));
 // ========== WEBHOOKS (corps brut requis AVANT le parseur JSON global pour la vérification de signature) ==========
 app.post('/api/v1/webhooks/stripe', express_1.default.raw({ type: 'application/json' }), webhooks_controller_1.stripeWebhook);
 app.post('/api/v1/webhooks/fedapay', express_1.default.raw({ type: 'application/json' }), webhooks_controller_1.fedapayWebhook);
